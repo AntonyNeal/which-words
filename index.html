@@ -51,10 +51,8 @@ nav div{max-width:1180px;margin:auto;padding:12px 20px;display:flex;gap:14px;ali
 <h1 tabindex="-1">Which words work best?</h1>
 <p>Help choose the wording for a psychologist’s website. Her name is Zoe Semmler, and she sees adults by video anywhere in Australia.</p>
 <p>There are 10 stages, with the shortest ones first. In each one you’ll see four versions of the same words. <b>Give each one a mark from 1 to 10.</b> There are no wrong answers.</p>
-<label for="name">Your first name, and the first letter of your last name</label><input id="name" autocomplete="off" autocapitalize="words" maxlength="40" placeholder="For example: Pat S">
-<p id="nm" role="status"></p>
-<div class="acts"><button class="main" id="go1">Start: it’s my first time</button><button id="go2">Start: I’ve done it before</button></div>
-<p class="small">Your name, marks and comments go to Julian. Please don’t write anything private about yourself.</p>
+<div class="acts"><button class="main" id="go1">Start</button></div>
+<p class="small">You don’t need to give your name. Your marks go to Julian. The page also notes the time, the type of device and a scrambled code for your internet connection, to spot when someone does it twice. Please don’t write anything private about yourself.</p>
 </div></section>
 <section id="back" hidden><div class="sheet">
 <h1 tabindex="-1" id="wb"></h1><p id="wbt"></p>
@@ -83,16 +81,18 @@ const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''},coun
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const id=()=>Array.from({length:10},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
 const mix=()=>{const a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.join('')};
-const fresh=()=>({f:id(),name:'',before:false,at:-1,done:false,q:0,o:Q.map(mix),m:{},n:{},t:{}});
+const fresh=()=>({f:id(),p:0,at:-1,done:false,q:0,o:Q.map(mix),m:{},n:{},t:{}});
 // dev: this phone or computer. runs: finished or started goes per name. out: answers not yet sent.
 let s={dev:id(),runs:{},out:{},c:fresh()},since=Date.now(),resume=false,busy=false;
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.dev)s=o}catch{}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.dev)s=o;if(s.c.name){s.c.p=1;s.people=s.people||1}delete s.c.name}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
-const tidy=n=>n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Used only to guess who is a repeat visitor. net is a scrambled code: the address itself is never kept.
+const ua=navigator.userAgent,kind=[(ua.match(/iPhone|iPad|Android|Windows|Macintosh|CrOS|Linux/)||['other'])[0],[screen.width,screen.height].sort((a,b)=>a-b).join('x'),devicePixelRatio,Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
+let net='';(async()=>{try{const ip=await(await fetch('https://api.ipify.org')).text(),d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('which-words '+ip.trim()));net=[...new Uint8Array(d)].slice(0,5).map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}})();
 const mark=(j,l)=>s.c.m[j]?.[s.c.o[j][L.indexOf(l)]];
 const part=([l,t])=>{const p=t.split('\n').map(x=>`<p>${esc(x)}</p>`).join('');
  return l=='h'?`<h2>${esc(t)}</h2>`:l=='s'?`<p class="sub">${esc(t)}</p>`:l=='t'?p:`<h3>${esc(l)}</h3>${p}`};
-function queue(){const c=s.c;c.q++;s.out[c.f]=JSON.stringify({v:1,f:c.f,q:c.q,dev:s.dev,name:c.name,before:c.before,go:c.go,done:c.done,o:c.o,m:c.m,n:c.n,t:c.t,when:new Date().toISOString()});save();send()}
+function queue(){const c=s.c;c.q++;s.out[c.f]=JSON.stringify({v:1,f:c.f,q:c.q,dev:s.dev,p:c.p,go:c.go,start:c.start,kind,net,done:c.done,o:c.o,m:c.m,n:c.n,t:c.t,when:new Date().toISOString()});save();send()}
 async function send(){if(busy)return;busy=true;let ok=true;
  for(const f of Object.keys(s.out)){const x=s.out[f];try{await fetch(URL_,{method:'POST',mode:'no-cors',body:new URLSearchParams({[FIELD]:x})});if(s.out[f]==x)delete s.out[f];save()}catch{ok=false;break}}
  busy=false;if(ok&&Object.keys(s.out).length)return send();tell()}
@@ -101,22 +101,20 @@ function tell(){if($('end').hidden)return;const wait=Object.keys(s.out).length;$
 function cards(j){$('cards').innerHTML=[...L].map((l,i)=>{const m=mark(j,l);return `<article class="card" id="c${l}"><div class="top"><b>${l}</b>${m?`<span>${m} out of 10</span>`:''}</div>${Q[j].v[s.c.o[j][i]].map(part).join('')}<fieldset class="marks"><legend>Your mark for ${l}</legend><div class="row">${Array.from({length:10},(_,k)=>`<button type="button" id="${l}${k+1}" data-l="${l}" data-v="${k+1}" aria-pressed="${m==k+1}" aria-label="${l}, ${k+1} out of 10">${k+1}</button>`).join('')}</div><div class="ends"><span>1 is poor</span><span>10 is excellent</span></div></fieldset></article>`}).join('')}
 function show(){const c=s.c,j=c.at,q=!resume&&j>=0&&j<N;
  $('start').hidden=resume||j!=-1;$('back').hidden=!resume;$('quiz').hidden=$('nav').hidden=!q;$('end').hidden=resume||j<N;
- $('msg').textContent=$('nm').textContent='';
- if(resume){$('wb').textContent=`Welcome back, ${c.name}`;$('wbt').textContent=`You’re up to stage ${j+1} of ${N}. Everything you’ve done so far is saved.`;$('notme').textContent=`I’m not ${c.name}`}
- if(j==-1)$('name').value='';
+ $('msg').textContent='';
+ if(resume){$('wb').textContent='Welcome back';$('wbt').textContent=`You’re up to stage ${j+1} of ${N}. Everything you’ve done so far is saved.`;}
  if(q){$('stage').textContent=`Stage ${j+1} of ${N}`;$('dots').innerHTML=Q.map((_,k)=>`<i class="${k<=j?'on':''}"></i>`).join('');$('title').textContent=Q[j].t;$('ctx').textContent=Q[j].c;$('note').value=c.n[j]||'';$('prev').style.visibility=j?'':'hidden';$('fwd').textContent=j==N-1?'Finish':'Next';cards(j);count()}
  const sc=document.querySelector('.scene');if(j>=N)$('sc2').append(sc);else $('start').prepend(sc);
- if(j>=N){$('ty').textContent=`Thank you, ${c.name}!`;tell()}
+ if(j>=N){$('ty').textContent='Thank you!';tell()}
  since=Date.now();save();scrollTo(0,0);document.querySelector('section:not([hidden]) h1').focus({preventScroll:true})}
 const clock=()=>{const j=s.c.at;if(j>=0&&j<N)s.c.t[j]=(s.c.t[j]||0)+Math.min(900,Math.round((Date.now()-since)/1000));since=Date.now()};
 function go(j,push=true){clock();s.c.at=j;resume=false;if(push)try{history.pushState({f:s.c.f,j},'')}catch{}show()}
-function begin(name,before){const k=tidy(name);s.runs[k]=(s.runs[k]||0)+1;s.c={...fresh(),name:name.trim(),before,go:s.runs[k]};go(0)}
-const start=b=>{const n=$('name').value;if(!tidy(n)){$('nm').textContent='Please type your name in the box first.';$('name').focus();return}begin(n,b)};
-$('go1').onclick=()=>start(false);$('go2').onclick=()=>start(true);
-$('name').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('name').blur();$('nm').textContent=tidy($('name').value)?'Now press one of the two buttons below.':'Please type your name in the box first.'}};
+// p: which person on this device. go: that person's attempt number.
+function begin(p){s.runs[p]=(s.runs[p]||0)+1;s.c={...fresh(),p,go:s.runs[p],start:new Date().toISOString()};go(0)}
+$('go1').onclick=()=>{s.people=(s.people||0)+1;begin(s.people)};
 $('on').onclick=()=>go(s.c.at);
 const other=()=>{s.c=fresh();resume=false;try{history.pushState({f:s.c.f,j:-1},'')}catch{}show()};
-$('notme').onclick=$('next').onclick=other;$('again').onclick=()=>begin(s.c.name,true);$('back2').onclick=()=>go(0);
+$('notme').onclick=$('next').onclick=other;$('again').onclick=()=>begin(s.c.p||1);$('back2').onclick=()=>go(0);
 $('cards').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const j=s.c.at,i=b.id;(s.c.m[j]??={})[s.c.o[j][L.indexOf(b.dataset.l)]]=+b.dataset.v;count();const miss=[...document.querySelectorAll('.miss')].map(x=>x.id).filter(x=>x!='c'+b.dataset.l);cards(j);miss.forEach(x=>$(x).classList.add('miss'));save();$(i).focus({preventScroll:true})};
 $('note').oninput=()=>{s.c.n[s.c.at]=$('note').value;save()};
 $('prev').onclick=()=>go(s.c.at-1<0?0:s.c.at-1);
