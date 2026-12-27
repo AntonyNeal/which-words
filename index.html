@@ -17,7 +17,7 @@ h1{font-size:clamp(34px,6vw,54px);line-height:1.06;margin:0 0 14px}h1:focus{outl
 p{margin:0 0 12px;max-width:40em}
 .scene{display:block;width:100%;height:auto;border-radius:22px;margin:0 0 -34px}
 .sheet{position:relative;background:#fff;border-radius:22px;padding:clamp(24px,5vw,48px);max-width:760px;margin:0 auto;box-shadow:0 18px 50px #12466b2b}
-#start,#back,#end{max-width:900px;margin:auto}
+#start,#end{max-width:900px;margin:auto}
 .dots{display:flex;gap:7px;margin:0 0 24px}.dots i{flex:1;height:12px;border-radius:9px;background:#ffffffb8}.dots i.on{background:var(--c)}
 .stage{font-weight:700;margin-bottom:4px}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:26px 0 30px}
@@ -53,10 +53,6 @@ nav div{max-width:1180px;margin:auto;padding:12px 20px;display:flex;gap:14px;ali
 <div class="acts"><button class="main" id="go1">Start</button></div>
 <p class="small">No name needed. To spot repeats, we note the time, your type of device and a scrambled internet code.</p>
 </div></section>
-<section id="back" hidden><div class="sheet">
-<h1 tabindex="-1" id="wb"></h1><p id="wbt"></p>
-<div class="acts"><button class="main" id="on">Carry on</button><button id="notme">I’m someone else</button></div></div>
-</section>
 <section id="quiz" hidden>
 <div class="dots" id="dots" aria-hidden="true"></div>
 <p class="stage" id="stage"></p><h1 tabindex="-1" id="title"></h1><p id="ctx"></p>
@@ -67,7 +63,7 @@ nav div{max-width:1180px;margin:auto;padding:12px 20px;display:flex;gap:14px;ali
 <h1 tabindex="-1" id="ty"></h1>
 <p id="sent" role="status"></p>
 <div class="acts" id="fail" hidden><button class="main" id="retry">Try again</button><button id="copy">Copy my answers</button></div>
-<div class="acts"><button id="next">Someone else’s turn</button><button id="again">Do it again</button><button id="back2">Change a mark</button></div></div>
+<div class="acts"><button id="again">Do it again</button><button id="back2">Change a mark</button></div></div>
 </section>
 </main>
 <nav id="nav" hidden><div><button id="prev">Back</button><span id="msg" role="status"></span><button class="main" id="fwd">Next</button></div></nav>
@@ -81,7 +77,7 @@ const id=()=>Array.from({length:10},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.r
 const mix=()=>{const a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.join('')};
 const fresh=()=>({f:id(),p:0,at:-1,done:false,q:0,o:Q.map(mix),m:{},n:{},t:{}});
 // dev: this phone or computer. runs: finished or started goes per name. out: answers not yet sent.
-let s={dev:id(),runs:{},out:{},c:fresh()},since=Date.now(),resume=false,busy=false;
+let s={dev:id(),runs:{},out:{},c:fresh()},since=Date.now(),home=false,busy=false;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.dev)s=o;if(s.c.name){s.c.p=1;s.people=s.people||1}delete s.c.name}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 // Used only to guess who is a repeat visitor. net is a scrambled code: the address itself is never kept.
@@ -97,22 +93,20 @@ async function send(){if(busy)return;busy=true;let ok=true;
 function tell(){if($('end').hidden)return;const wait=Object.keys(s.out).length;$('fail').hidden=!wait||busy;
  $('sent').textContent=!wait?'All sent. You can close this page.':busy?'Sending your answers…':'Not sent yet, but your answers are saved. Check your internet, then press “Try again”.'}
 function cards(j){$('cards').innerHTML=[...L].map((l,i)=>{const m=mark(j,l);return `<article class="card" id="c${l}"><div class="top"><b>${l}</b>${m?`<span>${m}/10</span>`:''}</div>${Q[j].v[s.c.o[j][i]].map(part).join('')}<fieldset class="marks"><legend>Your mark for ${l}</legend><div class="row">${Array.from({length:10},(_,k)=>`<button type="button" id="${l}${k+1}" data-l="${l}" data-v="${k+1}" aria-pressed="${m==k+1}" aria-label="${l}, ${k+1} out of 10">${k+1}</button>`).join('')}</div><div class="ends"><span>Poor</span><span>Excellent</span></div></fieldset></article>`}).join('')}
-function show(){const c=s.c,j=c.at,q=!resume&&j>=0&&j<N;
- $('start').hidden=resume||j!=-1;$('back').hidden=!resume;$('quiz').hidden=$('nav').hidden=!q;$('end').hidden=resume||j<N;
+function show(){const c=s.c,j=c.at,q=!home&&j>=0&&j<N;
+ $('start').hidden=!home&&j!=-1;$('quiz').hidden=$('nav').hidden=!q;$('end').hidden=home||j<N;
  $('msg').textContent='';
- if(resume){$('wb').textContent='Welcome back';$('wbt').textContent=`You’re up to stage ${j+1} of ${N}. Your marks are saved.`;}
  if(q){$('stage').textContent=`Stage ${j+1} of ${N}`;$('dots').innerHTML=Q.map((_,k)=>`<i class="${k<=j?'on':''}"></i>`).join('');$('title').textContent=Q[j].t;$('ctx').textContent=Q[j].c;$('note').value=c.n[j]||'';$('nd').open=!!c.n[j];$('prev').style.visibility=j?'':'hidden';$('fwd').textContent=j==N-1?'Finish':'Next';cards(j);count()}
  const sc=document.querySelector('.scene');if(j>=N)$('sc2').append(sc);else $('start').prepend(sc);
  if(j>=N){$('ty').textContent='Thank you!';tell()}
  since=Date.now();save();scrollTo(0,0);document.querySelector('section:not([hidden]) h1').focus({preventScroll:true})}
 const clock=()=>{const j=s.c.at;if(j>=0&&j<N)s.c.t[j]=(s.c.t[j]||0)+Math.min(900,Math.round((Date.now()-since)/1000));since=Date.now()};
-function go(j,push=true){clock();s.c.at=j;resume=false;if(push)try{history.pushState({f:s.c.f,j},'')}catch{}show()}
+function go(j,push=true){clock();s.c.at=j;home=false;if(push)try{history.pushState({f:s.c.f,j},'')}catch{}show()}
 // p: which person on this device. go: that person's attempt number.
 function begin(p){s.runs[p]=(s.runs[p]||0)+1;s.c={...fresh(),p,go:s.runs[p],start:new Date().toISOString()};go(0)}
-$('go1').onclick=()=>{s.people=(s.people||0)+1;begin(s.people)};
-$('on').onclick=()=>go(s.c.at);
-const other=()=>{s.c=fresh();resume=false;try{history.pushState({f:s.c.f,j:-1},'')}catch{}show()};
-$('notme').onclick=$('next').onclick=other;$('again').onclick=()=>begin(s.c.p||1);$('back2').onclick=()=>go(0);
+// Start carries on with an unfinished go, so nobody loses marks by pressing Back.
+$('go1').onclick=()=>s.c.at>=0&&s.c.at<N?go(s.c.at):begin(1);
+$('again').onclick=()=>begin(s.c.p||1);$('back2').onclick=()=>go(0);
 $('cards').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const j=s.c.at,i=b.id;(s.c.m[j]??={})[s.c.o[j][L.indexOf(b.dataset.l)]]=+b.dataset.v;count();const miss=[...document.querySelectorAll('.miss')].map(x=>x.id).filter(x=>x!='c'+b.dataset.l);cards(j);miss.forEach(x=>$(x).classList.add('miss'));save();$(i).focus({preventScroll:true})};
 $('note').oninput=()=>{s.c.n[s.c.at]=$('note').value;save()};
 $('prev').onclick=()=>go(s.c.at-1<0?0:s.c.at-1);
@@ -121,8 +115,8 @@ $('fwd').onclick=()=>{const j=s.c.at,miss=[...L].filter(l=>!mark(j,l));
  clock();if(j==N-1)s.c.done=true;queue();go(j+1)};
 $('retry').onclick=()=>{send();tell()};
 $('copy').onclick=async()=>{const t=Object.values(s.out).join('\n');try{await navigator.clipboard.writeText(t);$('sent').textContent='Copied. Please paste it into a message to Julian.'}catch{$('sent').textContent='Copying didn’t work. Please leave this page as it is and tell Julian.'}};
-addEventListener('popstate',e=>{const h=e.state;if(h&&h.f==s.c.f&&h.j>=0&&s.c.at>=0){clock();s.c.at=h.j;resume=false;show()}else if(s.c.at>=0&&s.c.at<N){resume=true;show()}});
+addEventListener('popstate',e=>{const h=e.state;if(h&&h.f==s.c.f&&h.j>=0&&s.c.at>=0){clock();s.c.at=h.j;home=false;show()}else if(s.c.at>=0&&s.c.at<N){clock();home=true;show()}});
 addEventListener('online',send);setInterval(()=>{if(Object.keys(s.out).length)send()},20000);
-resume=s.c.at>=0&&s.c.at<N;try{history.replaceState({f:s.c.f,j:s.c.at},'')}catch{}
+home=s.c.at==0&&!Object.keys(s.c.m).length;try{history.replaceState({f:s.c.f,j:s.c.at},'')}catch{}
 show();send();
 }</script></body></html>
