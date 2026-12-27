@@ -51,7 +51,6 @@ nav div{max-width:1180px;margin:auto;padding:12px 20px;display:flex;gap:14px;ali
 <h1 tabindex="-1">Which words work best?</h1>
 <p>Help choose the words for psychologist Zoe Semmler’s website. <b>Give each version a mark from 1 to 10.</b> Stop whenever you like.</p>
 <div class="acts"><button class="main" id="go1">Start</button></div>
-<p class="small">No name needed. To spot repeats, we note the time, your type of device and a scrambled internet code.</p>
 </div></section>
 <section id="quiz" hidden>
 <div class="dots" id="dots" aria-hidden="true"></div>
@@ -80,13 +79,10 @@ const fresh=()=>({f:id(),p:0,at:-1,done:false,q:0,o:Q.map(mix),m:{},n:{},t:{}});
 let s={dev:id(),runs:{},out:{},c:fresh()},since=Date.now(),home=false,busy=false;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.c&&o.dev)s=o;if(s.c.name){s.c.p=1;s.people=s.people||1}delete s.c.name}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
-// Used only to guess who is a repeat visitor. net is a scrambled code: the address itself is never kept.
-const ua=navigator.userAgent,kind=[(ua.match(/iPhone|iPad|Android|Windows|Macintosh|CrOS|Linux/)||['other'])[0],[screen.width,screen.height].sort((a,b)=>a-b).join('x'),devicePixelRatio,Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
-let net='';(async()=>{try{const ip=await(await fetch('https://api.ipify.org')).text(),d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('which-words '+ip.trim()));net=[...new Uint8Array(d)].slice(0,5).map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}})();
 const mark=(j,l)=>s.c.m[j]?.[s.c.o[j][L.indexOf(l)]];
 const part=([l,t])=>{const p=t.split('\n').map(x=>`<p>${esc(x)}</p>`).join('');
  return l=='h'?`<h2>${esc(t)}</h2>`:l=='s'?`<p class="sub">${esc(t)}</p>`:l=='t'?p:`<h3>${esc(l)}</h3>${p}`};
-function queue(){const c=s.c;c.q++;s.out[c.f]=JSON.stringify({v:1,f:c.f,q:c.q,dev:s.dev,p:c.p,go:c.go,start:c.start,kind,net,done:c.done,o:c.o,m:c.m,n:c.n,t:c.t,when:new Date().toISOString()});save();send()}
+function queue(){const c=s.c;c.q++;s.out[c.f]=JSON.stringify({v:1,f:c.f,q:c.q,dev:s.dev,p:c.p,go:c.go,start:c.start,done:c.done,o:c.o,m:c.m,n:c.n,t:c.t,when:new Date().toISOString()});save();send()}
 async function send(){if(busy)return;busy=true;let ok=true;
  for(const f of Object.keys(s.out)){const x=s.out[f];try{await fetch(URL_,{method:'POST',mode:'no-cors',body:new URLSearchParams({[FIELD]:x})});if(s.out[f]==x)delete s.out[f];save()}catch{ok=false;break}}
  busy=false;if(ok&&Object.keys(s.out).length)return send();tell()}
